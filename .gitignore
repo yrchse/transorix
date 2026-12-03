@@ -1,15 +1,21 @@
-# Python virtual environment
+# Virtual environment
 .venv/
 
-# Python generated files
+# Environment variables and credentials
+.env
+.env.*
+!.env.example
+
+# Python cache
 __pycache__/
 *.pyc
-
-# Environment variables and secrets
-.env
 
 # Testing cache
 .pytest_cache/
 
 # Application logs
 *.log
+logs/
+
+# VS Code settings
+.vscode/

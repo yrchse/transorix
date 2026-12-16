@@ -9,6 +9,13 @@ from app.repositories.user import (
     get_user_by_email,
     create_user,
 )
+from app.core.security import (
+    hash_password,
+    verify_password,
+    create_access_token,
+)
+
+from app.schemas.user import UserCreate, UserLogin
 
 
 class EmailAlreadyExistsError(Exception):
@@ -54,3 +61,29 @@ def register_user(
     except Exception:
         db.rollback()
         raise
+
+DUMMY_PASSWORD_HASH = hash_password("transorix-dummy-password")
+
+
+class InvalidCredentialsError(Exception):
+    pass
+
+
+def login_user(db: Session, data: UserLogin) -> str:
+    user = get_user_by_email(db, data.email)
+
+    password_hash = (
+        user.password_hash
+        if user is not None
+        else DUMMY_PASSWORD_HASH
+    )
+
+    password_valid = verify_password(
+        data.password.get_secret_value(),
+        password_hash,
+    )
+
+    if user is None or not password_valid or not user.is_active:
+        raise InvalidCredentialsError("Invalid email or password")
+
+    return create_access_token(user.id)

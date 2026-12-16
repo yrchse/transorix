@@ -19,3 +19,18 @@ def get_inventory_by_product_id(
     )
 
     return db.scalars(statement).one_or_none()
+
+def create_inventory(
+    db: Session,
+    product_id: int,
+) -> Inventory:
+
+    inventory = Inventory(
+        product_id=product_id,
+    )
+
+    db.add(inventory)
+    db.flush()
+    db.refresh(inventory)
+
+    return inventory

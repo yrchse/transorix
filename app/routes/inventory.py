@@ -1,6 +1,6 @@
 from fastapi import APIRouter, Depends, HTTPException
 from sqlalchemy.orm import Session
-
+from app.dependencies.auth import require_admin
 from app.db.session import get_db
 from app.repositories.inventory import (
     get_inventory,
@@ -12,8 +12,8 @@ from app.schemas.inventory import InventoryResponse
 router = APIRouter(
     prefix="/inventory",
     tags=["Inventory"],
+    dependencies=[Depends(require_admin)],
 )
-
 
 @router.get("", response_model=list[InventoryResponse])
 def list_inventory(db: Session = Depends(get_db)):

@@ -8,6 +8,22 @@ from app.repositories.product import (
 )
 from app.schemas.product import ProductResponse
 
+from fastapi import status
+
+from app.dependencies.auth import require_admin
+
+from app.schemas.product import (
+    ProductCreate,
+    ProductUpdate,
+    AdminProductResponse,
+)
+
+from app.services.product import (
+    create_catalog_product,
+    update_catalog_product,
+    ProductAlreadyExistsError,
+    ProductNotFoundError,
+)
 
 router = APIRouter(
     prefix="/products",
@@ -34,3 +50,44 @@ def retrieve_product(
         )
 
     return product
+
+@router.post(
+    "",
+    response_model=AdminProductResponse,
+    status_code=status.HTTP_201_CREATED,
+    dependencies=[Depends(require_admin)],
+)
+def create_product(
+    data: ProductCreate,
+    db: Session = Depends(get_db),
+) -> AdminProductResponse:
+
+    try:
+        return create_catalog_product(db, data)
+
+    except ProductAlreadyExistsError as exc:
+        raise HTTPException(
+            status_code=status.HTTP_409_CONFLICT,
+            detail=str(exc),
+        ) from exc
+
+
+@router.patch(
+    "/{product_id}",
+    response_model=AdminProductResponse,
+    dependencies=[Depends(require_admin)],
+)
+def update_product(
+    product_id: int,
+    data: ProductUpdate,
+    db: Session = Depends(get_db),
+) -> AdminProductResponse:
+
+    try:
+        return update_catalog_product(db, product_id, data)
+
+    except ProductNotFoundError as exc:
+        raise HTTPException(
+            status_code=status.HTTP_404_NOT_FOUND,
+            detail=str(exc),
+        ) from exc

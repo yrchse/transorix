@@ -1,6 +1,5 @@
 from pathlib import Path
-
-from pydantic import SecretStr
+from pydantic import Field, SecretStr
 from pydantic_settings import BaseSettings, SettingsConfigDict
 
 
@@ -14,6 +13,11 @@ class EnvironmentSettings(BaseSettings):
 
 class AppSettings(EnvironmentSettings):
     database_url: SecretStr
+    jwt_secret_key: SecretStr = Field(min_length=32)
+    jwt_access_token_expire_minutes: int = Field(
+    default=15,
+    gt=0
+)
 
 
 class MigrationSettings(EnvironmentSettings):

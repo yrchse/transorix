@@ -10,6 +10,16 @@ from app.models.product import Product
 from app.models.inventory import Inventory
 from app.models.user import User
 
+# Register the inventory movement model for migration discovery.
+from app.models.inventory_movement import InventoryMovement
+
+# Register order and order-item models for Alembic schema discovery.
+from app.models.order import Order
+from app.models.order_item import OrderItem
+
+from app.models.payment import Payment
+from app.models.idempotency_key import IdempotencyKey
+
 config = context.config
 
 if config.config_file_name is not None:

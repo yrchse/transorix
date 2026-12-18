@@ -1,4 +1,5 @@
-from sqlalchemy import select
+# SQLAlchemy operations for inventory retrieval and stock updates.
+from sqlalchemy import select, update
 from sqlalchemy.orm import Session
 
 from app.models.inventory import Inventory
@@ -34,3 +35,27 @@ def create_inventory(
     db.refresh(inventory)
 
     return inventory
+
+def increment_inventory(
+    db: Session,
+    product_id: int,
+    quantity: int,
+) -> Inventory | None:
+    """Atomically increase available stock without exceeding integer limits."""
+
+    # Increment the current database value rather than overwriting
+    # it with a previously retrieved quantity.
+    statement = (
+        update(Inventory)
+        .where(
+            Inventory.product_id == product_id,
+            Inventory.available_quantity <= 2_147_483_647 - quantity,
+        )
+        .values(
+            available_quantity=Inventory.available_quantity + quantity
+        )
+        .returning(Inventory)
+        .execution_options(populate_existing=True)
+    )
+
+    return db.scalars(statement).one_or_none()

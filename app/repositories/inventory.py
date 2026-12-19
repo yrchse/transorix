@@ -49,7 +49,7 @@ def increment_inventory(
         update(Inventory)
         .where(
             Inventory.product_id == product_id,
-            Inventory.available_quantity <= 2_147_483_647 - quantity,
+            Inventory.available_quantity <= 2_147_483_647 - quantity - Inventory.reserved_quantity,
         )
         .values(
             available_quantity=Inventory.available_quantity + quantity
@@ -59,3 +59,72 @@ def increment_inventory(
     )
 
     return db.scalars(statement).one_or_none()
+
+def reserve_inventory(
+    db: Session,
+    product_id: int,
+    quantity: int,
+) -> bool:
+    """Atomically transfer available stock into reserved inventory."""
+
+    statement = (
+        update(Inventory)
+        .where(
+            Inventory.product_id == product_id,
+            Inventory.available_quantity >= quantity,
+            Inventory.reserved_quantity <= 2_147_483_647 - quantity,
+        )
+        .values(
+            available_quantity=Inventory.available_quantity - quantity,
+            reserved_quantity=Inventory.reserved_quantity + quantity,
+        )
+        .returning(Inventory.product_id)
+    )
+
+    return db.execute(statement).scalar_one_or_none() is not None
+
+
+def consume_reserved_inventory(
+    db: Session,
+    product_id: int,
+    quantity: int,
+) -> bool:
+    """Consume reserved stock after successful payment."""
+
+    statement = (
+        update(Inventory)
+        .where(
+            Inventory.product_id == product_id,
+            Inventory.reserved_quantity >= quantity,
+        )
+        .values(
+            reserved_quantity=Inventory.reserved_quantity - quantity,
+        )
+        .returning(Inventory.product_id)
+    )
+
+    return db.execute(statement).scalar_one_or_none() is not None
+
+
+def release_reserved_inventory(
+    db: Session,
+    product_id: int,
+    quantity: int,
+) -> bool:
+    """Restore reserved stock after an unsuccessful payment."""
+
+    statement = (
+        update(Inventory)
+        .where(
+            Inventory.product_id == product_id,
+            Inventory.reserved_quantity >= quantity,
+            Inventory.available_quantity <= 2_147_483_647 - quantity,
+        )
+        .values(
+            available_quantity=Inventory.available_quantity + quantity,
+            reserved_quantity=Inventory.reserved_quantity - quantity,
+        )
+        .returning(Inventory.product_id)
+    )
+
+    return db.execute(statement).scalar_one_or_none() is not None

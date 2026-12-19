@@ -6,9 +6,9 @@
 .env.*
 !.env.example
 
-# Python cache
+# Python bytecode and cache
 __pycache__/
-*.pyc
+*.py[cod]
 
 # Testing cache
 .pytest_cache/
@@ -19,3 +19,6 @@ logs/
 
 # VS Code settings
 .vscode/
+
+# Local Thunder Client data
+thunder-tests/

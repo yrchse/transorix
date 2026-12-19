@@ -5,6 +5,9 @@ from fastapi.responses import JSONResponse
 from app.routes.products import router as product_router
 from app.routes.inventory import router as inventory_router
 from app.routes.auth import router as auth_router
+from app.routes.orders import router as orders_router
+from app.routes.payments import router as payments_router
+
 
 app = FastAPI(title="Transorix")
 @app.exception_handler(RequestValidationError)
@@ -38,3 +41,5 @@ async def validation_exception_handler(
 app.include_router(product_router)
 app.include_router(inventory_router)
 app.include_router(auth_router)
+app.include_router(orders_router)
+app.include_router(payments_router)

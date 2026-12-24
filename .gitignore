@@ -5,6 +5,7 @@
 .env
 .env.*
 !.env.example
+!.env.test.example
 
 # Python bytecode and cache
 __pycache__/
@@ -22,3 +23,9 @@ logs/
 
 # Local Thunder Client data
 thunder-tests/
+
+
+# Test coverage reports
+.coverage
+.coverage.*
+htmlcov/

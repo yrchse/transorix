@@ -1,726 +1,100 @@
 # Transorix
+### Order and Transaction Orchestration Platform
 
-### Order & Transaction Orchestration Engine
-# Transorix
+[![Python](https://img.shields.io/badge/Python-3.13-3776AB?logo=python&logoColor=white)](https://www.python.org/)
+[![FastAPI](https://img.shields.io/badge/FastAPI-Backend-009688?logo=fastapi&logoColor=white)](https://fastapi.tiangolo.com/)
+[![PostgreSQL](https://img.shields.io/badge/PostgreSQL-Database-4169E1?logo=postgresql&logoColor=white)](https://www.postgresql.org/)
+[![SQLAlchemy](https://img.shields.io/badge/SQLAlchemy-ORM-D71F00)](https://www.sqlalchemy.org/)
+[![REST API](https://img.shields.io/badge/API-REST-blue)](#api-reference)
 
-### Order & Transaction Orchestration Engine
+## Overview
 
-[![Python](https://img.shields.io/badge/Python-3.13-3776AB?style=flat-square&logo=python&logoColor=white)](https://www.python.org/)
-[![FastAPI](https://img.shields.io/badge/FastAPI-009688?style=flat-square&logo=fastapi&logoColor=white)](https://fastapi.tiangolo.com/)
-[![PostgreSQL](https://img.shields.io/badge/PostgreSQL-4169E1?style=flat-square&logo=postgresql&logoColor=white)](https://www.postgresql.org/)
-[![SQLAlchemy](https://img.shields.io/badge/SQLAlchemy-D71F00?style=flat-square&logo=sqlalchemy&logoColor=white)](https://www.sqlalchemy.org/)
-[![Pydantic](https://img.shields.io/badge/Pydantic-E92063?style=flat-square&logo=pydantic&logoColor=white)](https://docs.pydantic.dev/)
-[![REST API](https://img.shields.io/badge/REST-API-02569B?style=flat-square)](https://en.wikipedia.org/wiki/REST)
-![Version](https://img.shields.io/badge/Version-V1.0-orange?style=flat-square)
-![Status](https://img.shields.io/badge/Status-In_Development-yellow?style=flat-square)
+Transorix is a backend order and transaction orchestration platform designed to manage product catalogs, inventory reservations, order processing, and payment lifecycle operations while maintaining transactional consistency under concurrent requests and execution failures.
 
----
+The platform focuses on the engineering challenges associated with transaction-intensive systems, including duplicate request prevention, inventory consistency, concurrent resource access, transaction atomicity, and controlled recovery from failures.
 
-Transorix is a backend transaction-processing platform designed to manage product catalogs, inventory operations, customer orders and payment lifecycles while maintaining data consistency, transactional integrity and controlled access.
-
-The project addresses fundamental engineering challenges associated with transactional systems, including inventory contention, concurrent operations, duplicate requests, transaction failures, authorization and reliable state transitions.
-
-Transorix is developed incrementally across three architectural versions, progressing from a transactional core engine to a distributed system and subsequently to a scalable, observable backend platform.
-
-**Current version:** V1 — Core Transaction Processing Engine (In Development)
+Transorix Core, Version 1.0, establishes the foundational transaction engine using a layered backend architecture and PostgreSQL-backed persistence. This foundation is designed to support subsequent distributed-system and scalability enhancements without requiring a complete redesign of the core business logic.
 
 ---
 
-## 1. Project Objectives
+## Engineering Objectives
 
-- Establish a reliable foundation for transactional order processing.
-- Maintain consistency across inventory, orders and payment records.
-- Prevent overselling through database-level concurrency control.
-- Implement atomic operations with explicit transaction boundaries.
-- Enforce authentication and role-based authorization.
-- Maintain historical records of administrative inventory operations.
-- Establish a foundation for idempotent request processing.
-- Progress towards distributed transaction coordination and horizontal scalability.
+- Maintain accurate inventory under competing and simultaneous requests.
+- Prevent overselling through atomic database operations.
+- Ensure consistent order and payment lifecycle transitions.
+- Prevent duplicate transactions through persistent idempotency management.
+- Maintain transactional integrity during unexpected execution failures.
+- Enforce authentication, role-based authorization, and least-privilege database access.
+- Establish an isolated, reproducible automated testing environment.
+- Provide a maintainable foundation for distributed execution and future performance optimization.
 
 ---
 
-## 2. Technology Stack
+## Technology Stack
 
 | Technology | Responsibility |
 |---|---|
 | Python 3.13 | Application development |
 | FastAPI | REST API framework |
 | Uvicorn | ASGI application server |
-| PostgreSQL | Relational persistence and transactional consistency |
-| SQLAlchemy | ORM, database operations and transaction management |
+| PostgreSQL | Relational persistence and transaction management |
+| SQLAlchemy | ORM and database operations |
 | Psycopg | PostgreSQL database connectivity |
-| Alembic | Database schema evolution and migrations |
-| Pydantic | Request validation and response serialization |
-| Pydantic Settings | Application configuration management |
+| Alembic | Database schema migration management |
+| Pydantic | Request and response validation |
 | Argon2id | Secure password hashing |
-| JSON Web Tokens | Token-based authentication |
-| REST and JSON | Client-server communication |
-| OpenAPI | API specification and documentation |
-| Git and GitHub | Version control and source management |
-| Thunder Client | API development and manual verification |
+| JWT | Token-based authentication |
+| Pytest | Automated regression and integration testing |
+| HTTPX | Programmatic HTTP testing |
+| Pytest-Cov | Application code coverage analysis |
+| Git | Source control and release management |
 
 ---
 
-## 3. System Architecture
+## System Architecture
 
-Transorix V1 follows a layered, modular architecture deployed as a single backend application.
-
-Each layer maintains a distinct responsibility, separating HTTP communication, business logic, security, validation and database persistence.
+Transorix Core follows a layered architecture that separates API communication, business rules, persistence, configuration, and security responsibilities.
 
 ```mermaid
 flowchart TD
-    Client["API Client"] --> Server["Uvicorn · ASGI Server"]
-    Server --> App["FastAPI Application"]
-
-    App --> Routes["API Routes"]
-
-    Routes --> Schema["Request and Response Schemas"]
-    Routes --> Auth["Authentication and Authorization"]
-    Routes --> Services["Business Services"]
-    Routes --> Repositories["Data Repositories"]
-
-    Auth --> Security["Password Hashing and JWT"]
-    Auth --> Repositories
-
-    Services --> Repositories
-
-    Repositories --> Models["SQLAlchemy ORM Models"]
-    Repositories --> Session["Database Session Management"]
-
-    Session --> Database[("PostgreSQL")]
-
-    Models --> Metadata["Declarative Base Metadata"]
-    Metadata --> Migrations["Alembic Migrations"]
-    Migrations --> Database
-
-    Config["Application Configuration"] --> Security
-    Config --> Session
-    Config --> Migrations
+    A[API Client] --> B[FastAPI Application]
+    B --> C[API Routes]
+    C --> D[Request Validation]
+    C --> E[Authentication and Authorization]
+    D --> F[Service Layer]
+    E --> F
+    F --> G[Idempotency Management]
+    F --> H[Domain Business Logic]
+    G --> I[Repository Layer]
+    H --> I
+    I --> J[SQLAlchemy Sessions and ORM Models]
+    J --> K[(PostgreSQL)]
+    L[Application Configuration] --> E
+    L --> J
+    M[Alembic Migrations] --> K
 ```
 
-### 3.1 Architectural Responsibilities
+### Architectural Responsibilities
 
 | Layer | Responsibility |
 |---|---|
-| Application | Application initialization and router registration |
-| Routes | HTTP request handling, authorization and response management |
-| Schemas | Input validation and structured API responses |
-| Dependencies | Reusable authentication and authorization mechanisms |
-| Services | Business logic and transaction orchestration |
-| Repositories | Database retrieval, insertion and modification |
-| Models | Relational structure, constraints and ORM mappings |
-| Database | Connection management, sessions and transactional persistence |
-| Core | Configuration and security utilities |
-| Migrations | Version-controlled database schema evolution |
-
-The service layer coordinates business transactions across multiple repositories. Repositories remain responsible for individual database operations without independently committing business transactions.
-
-This separation improves maintainability, testability and architectural extensibility.
+| Core | Environment configuration, password security, and JWT operations |
+| Routes | HTTP endpoint definitions, request handling, and response translation |
+| Dependencies | Authentication and role-based authorization |
+| Schemas | Request validation and response contracts |
+| Services | Business rules, transaction orchestration, and domain-level exceptions |
+| Repositories | Database queries, persistence, locking, and atomic data operations |
+| Models | Relational entity definitions and database constraints |
+| Database | Connection management, SQLAlchemy sessions, and transaction execution |
+| Migrations | Version-controlled schema evolution |
+| Tests | Automated functional, concurrency, and recovery verification |
 
 ---
 
-## 4. Implemented Functional Modules
-
-### 4.1 Application Configuration
-
-Application configuration is managed through environment-based settings using Pydantic Settings.
-
-Runtime application settings and database migration settings are maintained separately, allowing each process to operate with its appropriate database credentials and privileges.
-
-Sensitive configuration values are excluded from source control.
-
-### 4.2 Database Infrastructure
-
-The database infrastructure establishes the connection between the application and PostgreSQL through SQLAlchemy.
-
-The infrastructure includes:
-
-- SQLAlchemy engine and connection pooling.
-- Request-scoped database sessions.
-- Session lifecycle management.
-- Shared declarative model metadata.
-- Transaction commit and rollback mechanisms.
-- Version-controlled database migrations.
-
-Database sessions provide a controlled interface for executing operations and maintaining transaction boundaries.
-
-### 4.3 Product Catalog
-
-The product catalog maintains product identities, stock-keeping units, names, prices and availability status.
-
-Implemented capabilities include:
-
-- Active product retrieval.
-- Individual product retrieval.
-- Administrator-controlled product creation.
-- Partial product updates.
-- Unique SKU enforcement.
-- Positive price validation.
-- Product activation management.
-
-Product creation and corresponding inventory initialization are performed within a single transaction.
-
-Monetary values are represented using fixed-precision database types and Python Decimal to avoid floating-point precision errors.
-
-### 4.4 Inventory Management
-
-The inventory module maintains independent available and reserved quantities for each product.
-
-Available quantity represents stock eligible for new orders, while reserved quantity represents stock allocated to orders awaiting payment.
-
-Implemented capabilities include:
-
-- Inventory retrieval.
-- Administrator-controlled restocking.
-- Inventory reservation.
-- Reservation consumption.
-- Reservation release.
-- Nonnegative stock enforcement.
-- Integer range protection.
-
-Inventory modifications are coordinated through atomic database operations to preserve stock consistency.
-
-### 4.5 Inventory Movement Auditing
-
-Administrative restocking operations generate corresponding inventory movement records.
-
-Each movement records:
-
-- Movement identifier.
-- Product identifier.
-- Administrator responsible for the operation.
-- Movement classification.
-- Quantity modification.
-- Creation timestamp.
-
-Inventory modification and movement persistence are performed within the same transaction.
-
-```mermaid
-flowchart TD
-    A["Authenticated Administrator"] --> B["Restock Request"]
-    B --> C["Validate Quantity and Authorization"]
-    C --> D["Inventory Service"]
-    D --> E["Increase Available Inventory"]
-    E --> F["Create Inventory Movement Record"]
-    F --> G{"All Operations Successful?"}
-
-    G -->|Yes| H["Commit Transaction"]
-    G -->|No| I["Rollback Transaction"]
-
-    H --> J["Updated Inventory and Audit Record"]
-    I --> K["Original Database State Preserved"]
-```
-
-Movement records provide business-level traceability independently of general database and application logs.
-
----
-
-## 5. Authentication and Authorization
-
-Transorix implements token-based authentication and role-based access control.
-
-### 5.1 User Registration
-
-User registration validates incoming credentials, prevents duplicate email registrations, securely hashes passwords and persists new customer records.
-
-The customer role is assigned by default. Privileged roles cannot be supplied through public registration requests.
-
-### 5.2 Password Security
-
-Passwords are secured using the Argon2id password hashing algorithm.
-
-Random salts are generated by the password hashing library, ensuring that identical passwords do not produce identical stored hashes.
-
-Authentication also incorporates dummy password verification for nonexistent accounts to reduce observable timing differences during unsuccessful login attempts.
-
-### 5.3 JWT Authentication
-
-Successful authentication generates a signed, time-limited access token.
-
-Protected endpoints validate the token and retrieve the corresponding active user before permitting further operations.
-
-```mermaid
-sequenceDiagram
-    participant C as Client
-    participant R as Authentication Route
-    participant S as Authentication Service
-    participant D as PostgreSQL
-    participant J as Security Module
-
-    C->>R: Email and password
-    R->>S: Validated credentials
-    S->>D: Retrieve user
-    D-->>S: User information and password hash
-    S->>J: Verify password
-    J-->>S: Verification result
-    S->>J: Generate signed access token
-    J-->>S: JWT access token
-    S-->>R: Authentication response
-    R-->>C: Access token
-```
-
-### 5.4 Role-Based Access Control
-
-| Operation | Public | Customer | Administrator |
-|---|:---:|:---:|:---:|
-| Registration | Yes | Yes | Yes |
-| Login | Yes | Yes | Yes |
-| Product retrieval | Yes | Yes | Yes |
-| Authenticated profile retrieval | No | Yes | Yes |
-| Product creation | No | No | Yes |
-| Product modification | No | No | Yes |
-| Inventory retrieval | No | No | Yes |
-| Inventory restocking | No | No | Yes |
-| Order creation | No | Yes | No |
-| Payment processing for owned orders | No | Yes | No |
-
-Authorization is enforced independently of authentication.
-
-Authentication establishes the identity of a user, while authorization determines which operations that identity is permitted to perform.
-
----
-
-## 6. Transactional Order Processing
-
-The order processing module coordinates product retrieval, pricing, inventory reservation and purchase record persistence.
-
-Each order is associated with an authenticated customer and contains one or more purchase lines.
-
-The application determines product prices and calculates the total order amount using database values. Prices, order ownership and lifecycle status are not controlled by the client.
-
-Purchase-time unit prices are preserved within order items to maintain historical accuracy following future catalog price modifications.
-
-### 6.1 Order Creation Workflow
-
-```mermaid
-flowchart TD
-    A["Authenticated Customer"] --> B["Submit Order"]
-    B --> C["Validate Product IDs and Quantities"]
-    C --> D["Retrieve Active Products"]
-    D --> E["Capture Prices and Calculate Total"]
-    E --> F["Establish Consistent Product Processing Order"]
-    F --> G["Reserve Requested Inventory"]
-
-    G --> H{"All Reservations Successful?"}
-
-    H -->|Yes| I["Persist Order"]
-    I --> J["Persist Order Items"]
-    J --> K["Commit Transaction"]
-    K --> L["Order Created: Pending Payment"]
-
-    H -->|No| M["Rollback Transaction"]
-    I -->|Failure| M
-    J -->|Failure| M
-    M --> N["Return Transaction Error"]
-```
-
-### 6.2 Inventory Reservation
-
-Order creation transfers the requested quantity from available inventory into reserved inventory.
-
-Reservation processing ensures that sufficient stock exists before allocation. Conditional database operations combine inventory validation and modification to prevent conflicting updates.
-
-Multiple products are processed in a consistent identifier order to reduce deadlock risk during competing transactions.
-
-If any requested product cannot be reserved, the entire order transaction is rolled back, including previously completed reservations within that transaction.
-
-### 6.3 Order Integrity
-
-The order processing module enforces:
-
-- Positive purchase quantities.
-- Unique product entries within each order.
-- Active product availability.
-- Sufficient inventory.
-- Server-controlled pricing.
-- Authenticated order ownership.
-- Atomic multi-item persistence.
-- Explicit order lifecycle transitions.
-
----
-
-## 7. Payment Processing
-
-Transorix implements a simulated payment lifecycle to establish transaction correctness without requiring an external payment provider.
-
-Payment processing coordinates the order state, reserved inventory and payment record within a single database transaction.
-
-Each payment contains a unique reference, associated order, transaction amount, outcome and creation timestamp.
-
-The payment amount is derived from the persisted order rather than supplied by the customer.
-
-### 7.1 Payment Lifecycle
-
-```mermaid
-flowchart TD
-    A["Authenticated Customer"] --> B["Payment Request"]
-    B --> C["Retrieve and Lock Owned Order"]
-    C --> D{"Order Pending Payment?"}
-
-    D -->|No| E["Reject Invalid State Transition"]
-    D -->|Yes| F["Retrieve Order Items"]
-
-    F --> G{"Simulated Payment Outcome"}
-
-    G -->|Succeeded| H["Consume Reserved Inventory"]
-    H --> I["Persist Successful Payment"]
-    I --> J["Confirm Order"]
-
-    G -->|Failed| K["Release Reserved Inventory"]
-    K --> L["Persist Failed Payment"]
-    L --> M["Cancel Order"]
-
-    J --> N["Commit Transaction"]
-    M --> N
-
-    H -->|Operation Failure| O["Rollback Transaction"]
-    K -->|Operation Failure| O
-
-    N --> P["Payment Response"]
-```
-
-### 7.2 Successful Payment
-
-A successful payment consumes the inventory reserved for the order.
-
-The payment record is persisted with a succeeded status, and the associated order transitions to confirmed.
-
-The available inventory remains unchanged because the quantity was previously deducted during order reservation.
-
-### 7.3 Failed Payment
-
-A failed payment releases the reserved inventory back into available stock.
-
-The payment record is persisted with a failed status, and the associated order transitions to cancelled.
-
-This ensures that unsuccessful transactions do not permanently hold inventory.
-
-### 7.4 Payment Integrity
-
-Payment processing incorporates:
-
-- Authenticated customer ownership.
-- Order-level locking.
-- Pending order state validation.
-- Unique payment references.
-- One payment record per order.
-- Database-derived payment amounts.
-- Atomic reservation consumption or release.
-- Consistent payment and order state transitions.
-
-Repeated processing of an order that has reached a terminal state is rejected.
-
-The current payment module simulates payment outcomes and does not process real financial transactions.
-
----
-
-## 8. Order Lifecycle and Inventory Consistency
-
-```mermaid
-stateDiagram-v2
-    [*] --> pending_payment: Order created and inventory reserved
-
-    pending_payment --> confirmed: Payment succeeded
-    pending_payment --> cancelled: Payment failed
-
-    confirmed --> [*]
-    cancelled --> [*]
-```
-
-The following example illustrates inventory transitions for an order containing five units from an initial stock of 500 units.
-
-| Transaction Stage | Available Quantity | Reserved Quantity |
-|---|---:|---:|
-| Initial inventory | 500 | 0 |
-| Order creation | 495 | 5 |
-| Successful payment | 495 | 0 |
-| Failed payment instead | 500 | 0 |
-
-Successful and failed payment outcomes represent alternative paths originating from the pending order state.
-
-This lifecycle maintains a consistent relationship between physical stock allocation, pending orders and completed transactions.
-
----
-
-## 9. Transaction Management and Concurrency Control
-
-Transorix uses PostgreSQL transactions as the foundation for maintaining consistency across related database operations.
-
-### Atomicity
-
-Related database operations are grouped into a single transaction. Either every operation succeeds and is committed, or the entire transaction is rolled back.
-
-Atomicity is applied to:
-
-- Product creation and inventory initialization.
-- Inventory restocking and audit persistence.
-- Multi-item order creation and reservation.
-- Payment processing and reservation finalization.
-
-### Consistency
-
-Database constraints enforce valid quantities, monetary values, relationships, unique identifiers and lifecycle states.
-
-Application-level validation complements database-level integrity enforcement.
-
-### Isolation
-
-Conditional inventory updates and row-level locking coordinate competing modifications.
-
-Consistent product processing order reduces lock-order conflicts during multi-item transactions.
-
-### Durability
-
-Committed orders, payments, inventory modifications and audit records are persisted through PostgreSQL.
-
-Concurrency mechanisms are implemented as part of the core transaction design. Dedicated concurrent workload verification remains a subsequent development milestone.
-
----
-
-## 10. Idempotency Infrastructure
-
-The database foundation for idempotent request processing has been established.
-
-The idempotency model maintains:
-
-- Authenticated user identifier.
-- Operation classification.
-- Client request key.
-- Request fingerprint.
-- Processing status.
-- Response status code.
-- Persisted response body.
-- Creation timestamp.
-
-A composite uniqueness constraint independently scopes request keys by user and operation.
-
-PostgreSQL JSONB provides structured storage for completed operation responses, establishing the foundation for response replay.
-
-The persistence layer is implemented. Request-key enforcement, duplicate request coordination and response replay remain under development.
-
----
-
-## 11. Database Architecture
-
-PostgreSQL serves as the authoritative source of application state.
-
-The relational design incorporates primary keys, foreign keys, uniqueness constraints, check constraints, indexes and database-generated defaults.
-
-```mermaid
-erDiagram
-    USERS ||--o{ ORDERS : places
-    USERS ||--o{ INVENTORY_MOVEMENTS : performs
-    USERS ||--o{ IDEMPOTENCY_KEYS : owns
-
-    PRODUCTS ||--o| INVENTORY : maintains
-    PRODUCTS ||--o{ INVENTORY_MOVEMENTS : records
-    PRODUCTS ||--o{ ORDER_ITEMS : references
-
-    ORDERS ||--o{ ORDER_ITEMS : contains
-    ORDERS ||--o| PAYMENTS : receives
-
-    USERS {
-        integer id PK
-        string email UK
-        string password_hash
-        string role
-        boolean is_active
-        datetime created_at
-    }
-
-    PRODUCTS {
-        integer id PK
-        string sku UK
-        string name
-        decimal price
-        boolean is_active
-        datetime created_at
-        datetime updated_at
-    }
-
-    INVENTORY {
-        integer product_id PK, FK
-        integer available_quantity
-        integer reserved_quantity
-    }
-
-    INVENTORY_MOVEMENTS {
-        integer id PK
-        integer product_id FK
-        integer actor_user_id FK
-        string movement_type
-        integer quantity_delta
-        datetime created_at
-    }
-
-    ORDERS {
-        integer id PK
-        integer user_id FK
-        string status
-        decimal total_amount
-        datetime created_at
-        datetime updated_at
-    }
-
-    ORDER_ITEMS {
-        integer id PK
-        integer order_id FK
-        integer product_id FK
-        integer quantity
-        decimal unit_price
-    }
-
-    PAYMENTS {
-        integer id PK
-        integer order_id FK, UK
-        uuid payment_reference UK
-        decimal amount
-        string status
-        datetime created_at
-    }
-
-    IDEMPOTENCY_KEYS {
-        integer id PK
-        integer user_id FK
-        string operation
-        string key
-        string request_hash
-        string status
-        integer response_status_code
-        jsonb response_body
-        datetime created_at
-    }
-```
-
-### 11.1 Database Entities
-
-| Entity | Responsibility |
-|---|---|
-| Users | Identity, credentials, roles and account status |
-| Products | Product identity, pricing and availability |
-| Inventory | Available and reserved stock |
-| Inventory Movements | Historical administrative stock modifications |
-| Orders | Customer ownership, order value and lifecycle state |
-| Order Items | Individual purchase lines and historical prices |
-| Payments | Payment outcome, reference and transaction amount |
-| Idempotency Keys | Request identity and response persistence |
-
-### 11.2 Database Integrity
-
-The database enforces:
-
-- Referential integrity between related entities.
-- Unique customer email addresses and product SKUs.
-- Nonnegative inventory quantities.
-- Positive monetary values and purchase quantities.
-- Unique product entries within individual orders.
-- Unique payment references and order-payment relationships.
-- Valid user roles and transaction states.
-- Scoped idempotency-key uniqueness.
-- Idempotency response-state consistency.
-
-### 11.3 Database Migration Management
-
-Alembic maintains version-controlled database schema migrations.
-
-Schema evolution is coordinated through SQLAlchemy model metadata and reviewed migration revisions.
-
-| Revision | Schema Evolution |
-|---|---|
-| `387680a083be` | Product and inventory infrastructure |
-| `3b25e4153ae7` | User persistence and role constraints |
-| `63474b415423` | Administrative catalog permissions |
-| `9f763cd6f77c` | Inventory movement persistence |
-| `e1c8e60808c7` | Orders and order items |
-| `50e84f3f1dbb` | Payments and idempotency persistence |
-
----
-
-## 12. Security Architecture
-
-Transorix applies the principle of least privilege at both application and database levels.
-
-### Application-Level Security
-
-- Argon2id password hashing.
-- Signed and expiring JWT access tokens.
-- Active-user verification.
-- Role-based authorization.
-- Customer-specific order ownership.
-- Strict request validation.
-- Sanitized validation error responses.
-- Exclusion of password hashes from API responses.
-- Environment-based secret management.
-
-### Database-Level Security
-
-| Database Role | Responsibility |
-|---|---|
-| `postgres` | Database administration and initial provisioning |
-| `transorix_migrator` | Schema ownership, migrations and controlled initialization |
-| `transorix_app` | Restricted runtime database operations |
-
-Runtime permissions are granted according to operational requirements, including table-level and column-level restrictions.
-
-Historical purchase, payment and inventory movement records are protected against unauthorized modifications through restricted database privileges.
-
-Application-level user roles remain distinct from PostgreSQL database roles.
-
----
-
-## 13. REST API
-
-### Authentication
-
-| Method | Endpoint | Description |
-|---|---|---|
-| POST | `/auth/register` | Register a customer |
-| POST | `/auth/login` | Authenticate a user |
-| GET | `/auth/me` | Retrieve authenticated user information |
-
-### Product Catalog
-
-| Method | Endpoint | Description |
-|---|---|---|
-| GET | `/products` | Retrieve active products |
-| GET | `/products/{product_id}` | Retrieve an individual product |
-| POST | `/products` | Create a product and initialize inventory |
-| PATCH | `/products/{product_id}` | Partially update product information |
-
-### Inventory
-
-| Method | Endpoint | Description |
-|---|---|---|
-| GET | `/inventory` | Retrieve inventory records |
-| GET | `/inventory/{product_id}` | Retrieve product inventory |
-| POST | `/inventory/{product_id}/restock` | Replenish inventory and record movement |
-
-### Orders and Payments
-
-| Method | Endpoint | Description |
-|---|---|---|
-| POST | `/orders` | Create an order and reserve inventory |
-| POST | `/orders/{order_id}/payment` | Process a simulated payment outcome |
-
-### HTTP Response Semantics
-
-| Status Code | Meaning |
-|---|---|
-| 200 | Successful request |
-| 201 | Resource or transaction record created |
-| 401 | Missing or invalid authentication |
-| 403 | Insufficient authorization |
-| 404 | Resource unavailable |
-| 409 | Business or database state conflict |
-| 422 | Request validation failure |
-
----
-
-## 14. Repository Structure
+## Project Structure
 
 ```text
 transorix/
-│
 ├── app/
 │   ├── core/
 │   │   ├── config.py
@@ -743,14 +117,6 @@ transorix/
 │   │   ├── payment.py
 │   │   └── idempotency_key.py
 │   │
-│   ├── repositories/
-│   │   ├── user.py
-│   │   ├── product.py
-│   │   ├── inventory.py
-│   │   ├── inventory_movement.py
-│   │   ├── order.py
-│   │   └── payment.py
-│   │
 │   ├── schemas/
 │   │   ├── user.py
 │   │   ├── product.py
@@ -758,12 +124,22 @@ transorix/
 │   │   ├── order.py
 │   │   └── payment.py
 │   │
+│   ├── repositories/
+│   │   ├── user.py
+│   │   ├── product.py
+│   │   ├── inventory.py
+│   │   ├── inventory_movement.py
+│   │   ├── order.py
+│   │   ├── payment.py
+│   │   └── idempotency.py
+│   │
 │   ├── services/
 │   │   ├── auth.py
 │   │   ├── product.py
 │   │   ├── inventory.py
 │   │   ├── order.py
-│   │   └── payment.py
+│   │   ├── payment.py
+│   │   └── idempotency.py
 │   │
 │   ├── routes/
 │   │   ├── auth.py
@@ -776,141 +152,482 @@ transorix/
 │
 ├── migrations/
 │   ├── versions/
-│   ├── env.py
-│   └── script.py.mako
+│   └── env.py
 │
 ├── scripts/
-│   └── seed_data.py
 │
-├── .gitignore
+├── tests/
+│   ├── conftest.py
+│   ├── integration/
+│   │   ├── test_database.py
+│   │   ├── test_fixtures.py
+│   │   ├── test_auth.py
+│   │   ├── test_products.py
+│   │   ├── test_transactions.py
+│   │   ├── test_idempotency.py
+│   │   └── test_fault_injection.py
+│   │
+│   └── concurrency/
+│       └── test_concurrency.py
+│
 ├── alembic.ini
+├── pytest.ini
 ├── requirements.txt
+├── requirements-dev.txt
+├── .gitignore
 └── README.md
 ```
 
-Package initializer files and local environment files are omitted from the structural representation.
+---
+
+## Core Functional Capabilities
+
+### Authentication and Authorization
+
+The authentication subsystem provides secure customer registration, credential verification, JWT-based authentication, and role-based access control.
+
+Passwords are stored using Argon2id hashing. Protected operations validate token authenticity, expiration, account status, and the permissions associated with the authenticated user.
+
+Public registration is restricted to customer accounts. Administrative privileges cannot be assigned through customer registration requests.
+
+### Product Catalog Management
+
+The catalog subsystem supports product creation, retrieval, modification, and deactivation.
+
+Administrative operations are separated from public catalog access. Product identifiers and SKU uniqueness are maintained through relational database constraints, while monetary values use decimal-based representations to avoid floating-point precision errors.
+
+Product creation also establishes the associated inventory record.
+
+### Inventory Management
+
+Inventory is represented through separate available and reserved quantities.
+
+Order creation transfers the requested quantity from available inventory into reserved inventory. Successful payments consume the reservation, while failed payments release it back into available inventory.
+
+Administrative restocking uses atomic inventory increments and records the corresponding inventory movement for auditability.
+
+### Order Orchestration
+
+Order processing coordinates product validation, price calculation, inventory reservation, order creation, and order-item persistence within a database transaction.
+
+Multi-product orders are processed using deterministic product ordering to reduce the risk of inconsistent lock acquisition and database deadlocks.
+
+Order items retain their purchase-time unit prices, preserving historical transaction values independently of later catalog modifications.
+
+### Payment Processing
+
+The payment subsystem implements a simulated payment lifecycle to validate transaction orchestration without requiring an external payment provider.
+
+Successful payment outcomes confirm orders and consume reserved inventory. Failed outcomes cancel orders and release inventory reservations.
+
+Order-level locking and payment uniqueness constraints protect against repeated or competing payment operations.
 
 ---
 
-## 15. Engineering Decisions
+## Order Lifecycle
 
-| Design Decision | Engineering Rationale |
+```mermaid
+stateDiagram-v2
+    [*] --> PendingPayment: Order and inventory reservation
+
+    PendingPayment --> Confirmed: Payment succeeded
+    PendingPayment --> Cancelled: Payment failed
+
+    Confirmed --> [*]
+    Cancelled --> [*]
+```
+
+| Order State | Inventory Behavior |
 |---|---|
-| Layered modular architecture | Separate responsibilities and maintain clear module boundaries |
-| PostgreSQL | Relational integrity, transactional consistency and concurrency control |
-| Explicit service-layer transactions | Coordinate multiple database operations atomically |
-| Separate repository layer | Isolate persistence operations from business logic |
-| Conditional inventory updates | Prevent conflicting stock modifications |
-| Deterministic product ordering | Reduce deadlock risk |
-| Order-level row locking | Coordinate competing payment operations |
-| Fixed-precision monetary values | Preserve pricing and transaction accuracy |
-| Historical purchase prices | Maintain order accuracy after catalog modifications |
-| Inventory movement auditing | Preserve administrative accountability |
-| Separate database credentials | Enforce the principle of least privilege |
-| Scoped idempotency persistence | Establish reliable duplicate-request management |
-| Simulated payment processing | Establish transaction lifecycle correctness independently of external providers |
-| Versioned database migrations | Maintain controlled and reproducible schema evolution |
+| Pending payment | Requested inventory remains reserved |
+| Confirmed | Reserved inventory is consumed |
+| Cancelled | Reserved inventory returns to available stock |
 
 ---
 
-## 16. Verification and Development Quality
+## Idempotency Management
 
-Implemented functional modules are exercised through manual REST API verification and PostgreSQL state inspection.
+Transorix implements persistent idempotency for order creation, payment processing, and inventory restocking.
 
-The current verification scope includes:
+Each protected operation accepts a client-provided `Idempotency-Key` header. The server calculates a deterministic SHA-256 fingerprint of the relevant request data and associates it with the authenticated user, operation, and supplied key.
 
-- Product retrieval and administrative catalog operations.
-- Customer registration and authentication.
-- Role-based access restrictions.
-- Inventory restocking and movement persistence.
-- Request validation and error handling.
-- Multi-item order creation.
-- Inventory reservation and order persistence.
-- Successful and failed simulated payment outcomes.
-- Order lifecycle transitions.
+Idempotency records are scoped using a composite unique constraint across:
 
-Automated integration testing, concurrent workload verification, failure injection and performance benchmarking are subsequent engineering milestones.
+- User identifier
+- Operation
+- Idempotency key
 
-No production throughput, latency or availability guarantees are claimed before dedicated measurement and verification.
+```mermaid
+flowchart TD
+    A[Incoming Transaction Request] --> B[Authenticate Request]
+    B --> C[Generate Request Fingerprint]
+    C --> D[Claim Idempotency Key]
+    D --> E{Key Already Exists?}
 
----
+    E -->|No| F[Execute Business Operation]
+    F --> G[Persist Response]
+    G --> H[Commit Transaction]
+    H --> I[Return Response]
 
-## 17. Project Roadmap
+    E -->|Yes| J{Fingerprint Matches?}
+    J -->|No| K[409 Conflict]
+    J -->|Yes| L{Operation Completed?}
+    L -->|Yes| M[Replay Stored Response]
+    L -->|No| N[Operation In Progress Conflict]
 
-### V1 — Core Transaction Processing Engine
+    F -->|Execution Failure| O[Rollback Transaction]
+```
 
-Establish transactional correctness, secure access and reliable persistence within a single application.
+| Request Condition | Behavior |
+|---|---|
+| New key | Execute the operation |
+| Existing key with matching request | Replay the persisted response |
+| Existing key with different request | Reject with a conflict response |
+| Same key used by different users | Process independently |
+| Same key used for different operations | Process independently |
+| Transaction failure before commit | Roll back the operation and its idempotency claim |
 
-- [x] Development environment and dependency management
-- [x] Application configuration and secret management
-- [x] PostgreSQL database infrastructure
-- [x] SQLAlchemy ORM integration
-- [x] Alembic database migrations
-- [x] Product catalog and inventory persistence
-- [x] Transactional catalog seeding
-- [x] Product and inventory retrieval APIs
-- [x] User registration
-- [x] Argon2id password security
-- [x] JWT authentication
-- [x] Role-based authorization
-- [x] Administrative product operations
-- [x] Atomic inventory restocking
-- [x] Inventory movement auditing
-- [x] Order and order-item persistence
-- [x] Payment persistence
-- [x] Idempotency persistence
-- [x] Transactional order creation
-- [x] Inventory reservation
-- [x] Simulated payment processing
-- [x] Reservation confirmation and release
-- [ ] Idempotency enforcement and response replay
-- [ ] Concurrent transaction verification
-- [ ] Automated integration and regression testing
-- [ ] V1 release
-
-### V2 — Distributed Transaction Engine
-
-Extend the transactional foundation into an asynchronous and distributed processing architecture.
-
-Planned capabilities:
-
-- RabbitMQ message broker integration.
-- Celery background workers.
-- Asynchronous transaction processing.
-- Transactional outbox pattern.
-- Reliable message publication.
-- Idempotent event consumption.
-- Distributed failure recovery.
-- Retry and reconciliation mechanisms.
-- Compensating transactions.
-- External payment-provider sandbox integration.
-- Multi-instance application coordination.
-
-### V3 — Scalability and Production Engineering
-
-Extend the distributed architecture with performance optimization, observability and deployment automation.
-
-Planned capabilities:
-
-- Redis caching.
-- Distributed rate limiting.
-- Nginx reverse proxy and load balancing.
-- Horizontal application scaling.
-- PostgreSQL query optimization.
-- Database performance analysis.
-- Reproducible load testing.
-- Structured application logging.
-- Prometheus metrics.
-- Grafana monitoring dashboards.
-- Containerized application infrastructure.
-- Automated CI/CD pipelines.
+Business operations and their idempotency records share the same transaction boundary, preventing committed business changes from becoming detached from their corresponding idempotency results.
 
 ---
 
-## 18. Project Scope
+## Concurrency and Transaction Management
 
-Transorix focuses on backend architecture, transaction orchestration, database engineering and distributed system fundamentals.
+Transorix uses PostgreSQL transaction guarantees, atomic updates, row-level locking, and database constraints to maintain consistency when competing requests access shared resources.
 
-The current version establishes the core business and persistence mechanisms required for reliable order processing. Subsequent versions extend this foundation to address distributed coordination, operational reliability and system scalability.
+### Concurrency Protection
 
-The project prioritizes correctness, maintainability, security and measurable engineering improvements throughout its architectural evolution.
+| Engineering Challenge | Protection Mechanism |
+|---|---|
+| Inventory overselling | Conditional atomic updates |
+| Lost inventory updates | Database-side atomic increments |
+| Duplicate orders | Persistent idempotency constraints |
+| Concurrent payments | Order-level row locking and payment uniqueness |
+| Multi-product contention | Deterministic product processing order |
+| Partial transaction persistence | Shared transaction boundaries and rollback |
+| Conflicting idempotency requests | Request fingerprint comparison |
+
+### Concurrent Inventory Reservation
+
+```mermaid
+flowchart TD
+    A[Available Inventory: 100] --> B[Customer A Requests 80]
+    A --> C[Customer B Requests 80]
+    B --> D[Atomic Inventory Reservation]
+    C --> D
+    D --> E[One Transaction Succeeds]
+    D --> F[Competing Transaction Rejected]
+    E --> G[Available: 20 / Reserved: 80]
+```
+
+Concurrency correctness is verified using independent API clients, separate database sessions, concurrent Python threads, and synchronization at selected SQL execution points.
+
+---
+
+## Database Architecture
+
+```mermaid
+erDiagram
+    USERS ||--o{ ORDERS : places
+    USERS ||--o{ INVENTORY_MOVEMENTS : performs
+    USERS ||--o{ IDEMPOTENCY_KEYS : owns
+    PRODUCTS ||--|| INVENTORY : maintains
+    PRODUCTS ||--o{ ORDER_ITEMS : references
+    PRODUCTS ||--o{ INVENTORY_MOVEMENTS : records
+    ORDERS ||--|{ ORDER_ITEMS : contains
+    ORDERS ||--o| PAYMENTS : receives
+```
+
+| Entity | Responsibility |
+|---|---|
+| `users` | User identity, credentials, roles, and account status |
+| `products` | Product catalog and pricing |
+| `inventory` | Available and reserved stock |
+| `inventory_movements` | Administrative inventory audit records |
+| `orders` | Order lifecycle and transaction totals |
+| `order_items` | Individual products, quantities, and purchase-time prices |
+| `payments` | Payment outcomes and unique transaction references |
+| `idempotency_keys` | Request fingerprints, operation state, and persisted responses |
+
+Database schema evolution is managed using Alembic migrations. Relational integrity is enforced through primary keys, foreign keys, unique constraints, check constraints, and indexed access paths.
+
+---
+
+## Security Architecture
+
+The platform applies security controls across application and persistence boundaries.
+
+- Argon2id password hashing with automatically generated salts.
+- Signed JWT access tokens with expiration validation.
+- Active-account verification for authenticated requests.
+- Role-based customer and administrator authorization.
+- Strict request-schema validation.
+- Sanitized validation errors to prevent password exposure.
+- Environment-based credential and secret management.
+- Separate application and database migration roles.
+- Restricted database permissions aligned with the principle of least privilege.
+
+Application authorization determines which business operations a user may perform. PostgreSQL permissions independently restrict the database operations available to the application runtime.
+
+---
+
+## API Reference
+
+### Authentication
+
+| Method | Endpoint | Authorization |
+|---|---|---|
+| POST | `/auth/register` | Public |
+| POST | `/auth/login` | Public |
+| GET | `/auth/me` | Authenticated user |
+
+### Product Catalog
+
+| Method | Endpoint | Authorization |
+|---|---|---|
+| GET | `/products` | Public |
+| GET | `/products/{product_id}` | Public |
+| POST | `/products` | Administrator |
+| PATCH | `/products/{product_id}` | Administrator |
+
+### Inventory
+
+| Method | Endpoint | Authorization |
+|---|---|---|
+| GET | `/inventory` | Administrator |
+| GET | `/inventory/{product_id}` | Administrator |
+| POST | `/inventory/{product_id}/restock` | Administrator |
+
+### Transactions
+
+| Method | Endpoint | Authorization |
+|---|---|---|
+| POST | `/orders` | Customer |
+| POST | `/orders/{order_id}/payment` | Customer |
+
+Interactive API documentation is provided through Swagger UI at `/docs`.
+
+---
+
+## Automated Testing and Quality Assurance
+
+Transorix includes automated API integration, regression, concurrency, and fault-injection tests backed by an isolated PostgreSQL database.
+
+The test suite executes the actual FastAPI application through programmatic HTTP requests and independently verifies persisted database state.
+
+An isolated test database, independent credentials, reusable test fixtures, and controlled database cleanup prevent test operations from modifying development records.
+
+### Testing Architecture
+
+```mermaid
+flowchart TD
+    A[Pytest] --> B[Reusable Fixtures]
+    B --> C[FastAPI TestClient]
+    B --> D[Test Data Preparation]
+    C --> E[Actual Application Routes]
+    E --> F[Services and Repositories]
+    F --> G[Test Database Session]
+    D --> H[(Isolated PostgreSQL Test Database)]
+    G --> H
+    H --> I[Database and Response Assertions]
+    I --> J[Test Data Cleanup]
+
+    K[(Development Database)]
+```
+
+### V1 Verification Results
+
+| Testing Category | Passed Tests |
+|---|---:|
+| Testing infrastructure and fixtures | 4 |
+| Authentication and authorization | 12 |
+| Order and payment transactions | 4 |
+| Idempotency and duplicate prevention | 6 |
+| Concurrency and race conditions | 6 |
+| Fault injection and recovery | 6 |
+| Product catalog management | 12 |
+| **Total** | **50** |
+
+| Quality Metric | Measured Result |
+|---|---:|
+| Automated test success rate | 100% |
+| Application statement coverage | 95% |
+| Executable application statements | 769 |
+| Covered statements | 731 |
+| Failed tests | 0 |
+| Test execution duration | 36.76 seconds |
+
+Results were recorded during the V1 verification run on 24 December 2026. Execution duration is specific to the local test environment and is not a production-performance benchmark.
+
+### Fault-Injection Verification
+
+Controlled exceptions are introduced at selected database execution boundaries to verify transaction rollback.
+
+The test suite verifies that failed order, payment, and restocking operations do not leave partial business records, inconsistent inventory, or persistent incomplete idempotency claims.
+
+Recovery is verified by retrying the original operation using the same idempotency key after the injected failure has been removed.
+
+---
+
+## Local Development
+
+### Prerequisites
+
+- Python 3.13
+- PostgreSQL
+- Git
+- PostgreSQL application and migration roles
+- A provisioned development database
+
+### Installation
+
+```bash
+git clone <repository-url>
+cd transorix
+python -m venv .venv
+```
+
+Activate the virtual environment and install the application dependencies:
+
+```bash
+python -m pip install -r requirements.txt
+```
+
+### Environment Configuration
+
+Application and migration credentials are configured independently through environment variables.
+
+| Variable | Purpose |
+|---|---|
+| `DATABASE_URL` | Restricted application database connection |
+| `MIGRATION_DATABASE_URL` | Database migration connection |
+| `JWT_SECRET_KEY` | Access-token signing secret |
+| `JWT_ACCESS_TOKEN_EXPIRE_MINUTES` | Access-token expiration period |
+
+Development credentials are stored locally in `.env` and excluded from version control.
+
+Database roles and schema permissions must be provisioned before applying migrations.
+
+### Database Migration
+
+```bash
+alembic upgrade head
+```
+
+### Application Startup
+
+```bash
+python -m uvicorn app.main:app
+```
+
+Local API documentation:
+
+http://127.0.0.1:8000/docs
+
+---
+
+## Running Automated Tests
+
+Testing requires a separately provisioned PostgreSQL database with dedicated test application and migration roles.
+
+Test database credentials are configured in `.env.test` using:
+
+- `TEST_DATABASE_URL`
+- `TEST_MIGRATION_DATABASE_URL`
+
+Install development dependencies:
+
+```bash
+python -m pip install -r requirements-dev.txt
+```
+
+Apply the existing schema migrations to the test database:
+
+```bash
+alembic -x environment=test upgrade head
+```
+
+The test application role must be granted the required runtime table, column, and sequence privileges separately from the migration role.
+
+### Test Environment Provisioning
+
+The isolated testing environment can be reproduced using the database provisioning scripts maintained within the repository.
+
+The development database and its restricted application and migration roles must be configured first.
+
+Provision the dedicated test roles and database using PostgreSQL's command-line client:
+
+```bash
+psql -U postgres -d postgres -f scripts/provision_test_database.sql
+```
+
+Create a local `.env.test` configuration using `.env.test.example` as the template and supply the corresponding database credentials.
+
+Apply the existing database migrations:
+
+```bash
+alembic -x environment=test upgrade head
+```
+
+Establish restricted runtime permissions:
+
+```bash
+psql -U postgres -d transorix_test_db -f scripts/grant_test_permissions.sql
+```
+
+Install development dependencies and execute the automated test suite:
+
+```bash
+python -m pip install -r requirements-dev.txt
+python -m pytest -v
+```
+
+The database provisioning script is intended for first-time installation. Existing test environments do not require database or role recreation.
+
+### Execute the Complete Test Suite
+
+```bash
+python -m pytest -v
+```
+
+### Execute Concurrency Tests
+
+```bash
+python -m pytest -m concurrency -v
+```
+
+### Measure Application Coverage
+
+```bash
+python -m pytest --cov=app --cov-report=term-missing
+```
+
+Test fixtures automatically prepare and remove test data. The test database must contain disposable records only.
+
+---
+
+## Version Roadmap
+
+| Version | Engineering Focus |
+|---|---|
+| **V1.0 — Transorix Core** | Transactional correctness, authentication, persistence, idempotency, concurrency protection, and automated verification |
+| V2.0 — Transorix Distributed | Distributed execution, asynchronous processing, message-driven communication, and service coordination |
+| V3.0 — Transorix Scale | Caching, performance optimization, load testing, rate limiting, and scalability engineering |
+
+### V1 Scope
+
+Transorix Core establishes a single-instance backend application with PostgreSQL-backed transaction orchestration.
+
+External payment gateway integration, multi-instance distributed execution, message-broker processing, automated reservation expiration, and production-scale performance validation are outside the V1 scope.
+
+These capabilities represent subsequent engineering milestones rather than implemented V1 features.
+
+---
+
+## Project Status
+
+**Transorix Core — V1.0**
+
+The foundational transaction engine has been implemented and verified through 50 passing automated tests with 95% measured application statement coverage.
+
+The architecture establishes a transactionally consistent foundation for subsequent distributed-system and scalability enhancements.

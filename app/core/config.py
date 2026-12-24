@@ -22,3 +22,16 @@ class AppSettings(EnvironmentSettings):
 
 class MigrationSettings(EnvironmentSettings):
     migration_database_url: SecretStr
+
+
+class TestDatabaseSettings(EnvironmentSettings):
+    """Load isolated database credentials for automated testing."""
+
+    model_config = SettingsConfigDict(
+        env_file=Path(__file__).resolve().parents[2] / ".env.test",
+        env_file_encoding="utf-8",
+        extra="ignore",
+    )
+
+    test_database_url: SecretStr
+    test_migration_database_url: SecretStr

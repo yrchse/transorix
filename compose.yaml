@@ -1,0 +1,41 @@
+# Local messaging infrastructure for Transorix.
+services:
+  kafka:
+    # Official Apache Kafka image with a pinned version.
+    image: apache/kafka:4.4.0
+
+    # Expose Kafka only to the local Windows machine.
+    ports:
+      - "127.0.0.1:9092:9092"
+
+    # Configure a single-node KRaft development environment.
+    environment:
+      KAFKA_NODE_ID: 1
+      KAFKA_PROCESS_ROLES: broker,controller
+      CLUSTER_ID: "VHJhbnNvcml4S2Fma2EwMQ"
+
+      # Configure host, container-network and controller communication.
+      KAFKA_LISTENERS: HOST://:9092,INTERNAL://:19092,CONTROLLER://:29093
+      KAFKA_ADVERTISED_LISTENERS: HOST://localhost:9092,INTERNAL://kafka:19092
+      KAFKA_LISTENER_SECURITY_PROTOCOL_MAP: HOST:PLAINTEXT,INTERNAL:PLAINTEXT,CONTROLLER:PLAINTEXT
+      KAFKA_INTER_BROKER_LISTENER_NAME: INTERNAL
+      KAFKA_CONTROLLER_LISTENER_NAMES: CONTROLLER
+      KAFKA_CONTROLLER_QUORUM_VOTERS: 1@kafka:29093
+
+      # Configure internal topics for a single-broker environment.
+      KAFKA_OFFSETS_TOPIC_REPLICATION_FACTOR: 1
+      KAFKA_TRANSACTION_STATE_LOG_REPLICATION_FACTOR: 1
+      KAFKA_TRANSACTION_STATE_LOG_MIN_ISR: 1
+
+      # Restrict JVM heap usage and define persistent event storage.
+      KAFKA_HEAP_OPTS: "-Xms256m -Xmx512m"
+      KAFKA_LOG_DIRS: /var/lib/kafka/data
+
+      KAFKA_AUTO_CREATE_TOPICS_ENABLE: "false"
+
+    # Preserve Kafka records independently of the container lifecycle.
+    volumes:
+      - kafka_data:/var/lib/kafka/data
+
+volumes:
+  kafka_data:

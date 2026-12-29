@@ -631,3 +631,189 @@ These capabilities represent subsequent engineering milestones rather than imple
 The foundational transaction engine has been implemented and verified through 50 passing automated tests with 95% measured application statement coverage.
 
 The architecture establishes a transactionally consistent foundation for subsequent distributed-system and scalability enhancements.
+
+---
+
+## V2 — Distributed Transaction Engine
+
+Version 2 extends Transorix from a transactionally consistent backend into an event-driven distributed processing platform.
+
+The existing transactional foundation remains intact while independently operating messaging and processing components are introduced to improve reliability, decouple business operations, and support asynchronous event processing.
+
+Apache Kafka has been selected as the event streaming infrastructure for communication between application components.
+
+### Messaging Infrastructure
+
+| Component | Technology | Responsibility |
+|---|---|---|
+| Container runtime | Docker | Isolated infrastructure execution |
+| Infrastructure orchestration | Docker Compose | Reproducible service configuration |
+| Event streaming | Apache Kafka 4.4.0 | Durable event storage and distribution |
+| Cluster coordination | KRaft | Kafka cluster metadata management |
+| Python Kafka client | confluent-kafka 2.16.2 | Producer, consumer and administrative communication |
+| Persistent storage | Docker Volumes | Kafka data persistence |
+| Transactional persistence | PostgreSQL | Business state and transaction integrity |
+
+### Infrastructure Architecture
+
+```text
+Windows Host
+│
+├── Transorix Backend
+│   ├── FastAPI
+│   ├── SQLAlchemy
+│   └── Python Kafka Client
+│
+├── PostgreSQL
+│   └── Transactional persistence
+│
+└── Docker Desktop
+    └── WSL 2
+        └── Apache Kafka
+            ├── Broker
+            ├── KRaft Controller
+            ├── Business Topics
+            └── Persistent Data Volume
+```
+
+Kafka operates as an independently running infrastructure component. The existing FastAPI application and PostgreSQL database remain outside the Kafka container.
+
+### Kafka Infrastructure Configuration
+
+The local messaging environment is defined through Docker Compose, providing a consistent and reproducible infrastructure configuration.
+
+| Configuration | Value |
+|---|---|
+| Kafka version | 4.4.0 |
+| Cluster coordination | KRaft |
+| Broker count | 1 |
+| Controller count | 1 |
+| Host listener | localhost:9092 |
+| Internal listener | kafka:19092 |
+| Controller listener | 29093 |
+| Partitions per business topic | 3 |
+| Replication factor | 1 |
+| Persistent volume | kafka_data |
+| Automatic topic creation | Disabled |
+
+The single-node configuration is intended for local development and distributed application verification. Production-level broker redundancy and high availability are outside the current infrastructure scope.
+
+### Business Messaging Topology
+
+| Topic | Responsibility | Intended Partition Key |
+|---|---|---|
+| `transorix.orders.v1` | Order and payment lifecycle events | Order ID |
+| `transorix.inventory.v1` | Inventory state and movement events | Product ID |
+| `transorix.order-commands.v1` | Order lifecycle processing commands | Order ID |
+
+Versioned topic names establish a foundation for controlled messaging contract evolution.
+
+Partitioning supports concurrent event processing while preserving ordering within individual partitions.
+
+### Infrastructure Provisioning
+
+Kafka infrastructure provisioning is separated from application business logic.
+
+```text
+transorix/
+├── compose.yaml
+├── requirements.txt
+└── scripts/
+    ├── seed_data.py
+    ├── provision_test_database.sql
+    ├── grant_test_permissions.sql
+    └── provision_kafka_topics.py
+```
+
+- `compose.yaml` defines Kafka container configuration, network listeners, resource settings and persistent storage.
+- `provision_kafka_topics.py` provisions the required business topics through the Kafka Admin API.
+- Topic provisioning supports repeated execution without duplicating existing topics.
+- The Python Kafka client provides the communication foundation for subsequent producer and consumer implementations.
+
+### Infrastructure Initialization
+
+```bash
+docker compose up -d
+python -m scripts.provision_kafka_topics
+```
+
+### Infrastructure Verification
+
+The messaging infrastructure has been verified through:
+
+- Kafka broker startup and network connectivity.
+- Kafka protocol-level communication.
+- Topic creation and partition inspection.
+- Console producer and consumer communication.
+- Real-time event delivery.
+- Python-based broker metadata retrieval.
+- Repeatable business topic provisioning.
+
+### Target Distributed Transaction Architecture
+
+```text
+                 Client Request
+                        │
+                        ▼
+                    FastAPI
+                        │
+                        ▼
+                Business Services
+                        │
+                        ▼
+                  PostgreSQL
+              ┌─────────┴─────────┐
+              │                   │
+       Business Records      Outbox Events
+                                  │
+                                  ▼
+                           Outbox Publisher
+                                  │
+                                  ▼
+                            Apache Kafka
+                                  │
+                     ┌────────────┴────────────┐
+                     │                         │
+                     ▼                         ▼
+              Event Consumers          Lifecycle Consumers
+                     │                         │
+                     └────────────┬────────────┘
+                                  │
+                                  ▼
+                             PostgreSQL
+```
+
+The target architecture introduces durable event publication, independently executing consumers, transaction recovery mechanisms and asynchronous lifecycle processing.
+
+Business transaction persistence and event publication will be coordinated through the transactional outbox pattern.
+
+Consumer-side idempotency will protect database operations against duplicate event delivery.
+
+### V2 Implementation Status
+
+| Capability | Status |
+|---|---|
+| Docker infrastructure | Completed |
+| Kafka broker configuration | Completed |
+| Persistent Kafka storage | Completed |
+| Producer and consumer smoke testing | Completed |
+| Python Kafka connectivity | Completed |
+| Business topic provisioning | Completed |
+| Versioned event contracts | Pending |
+| Application producer integration | Pending |
+| Transactional outbox | Pending |
+| Idempotent event consumers | Pending |
+| Retry and dead-letter processing | Pending |
+| Reservation expiry and compensation | Pending |
+| Distributed failure recovery | Pending |
+| Distributed integration testing | Pending |
+
+---
+
+## Release Roadmap
+
+| Version | Engineering Focus | Status |
+|---|---|---|
+| V1 — Transorix Core | Transaction integrity, authentication, authorization, concurrency control and idempotency | Released — v1.0.0 |
+| V2 — Transorix Distributed | Event-driven architecture, Kafka integration and distributed reliability | In Development |
+| V3 — Transorix Scale | Performance optimization, caching, scalability, observability and deployment automation | Planned |

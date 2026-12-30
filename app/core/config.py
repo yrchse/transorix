@@ -1,3 +1,5 @@
+# Restrict Kafka network configuration to supported address families.
+from typing import Literal
 from pathlib import Path
 from pydantic import Field, SecretStr
 from pydantic_settings import BaseSettings, SettingsConfigDict
@@ -35,3 +37,13 @@ class TestDatabaseSettings(EnvironmentSettings):
 
     test_database_url: SecretStr
     test_migration_database_url: SecretStr
+
+class KafkaSettings(EnvironmentSettings):
+    """Load and validate Kafka client connection settings."""
+
+    kafka_bootstrap_servers: str = Field(
+        default="localhost:9092",
+        min_length=1,
+    )
+
+    kafka_broker_address_family: Literal["any", "v4", "v6"] = "v4"

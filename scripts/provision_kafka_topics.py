@@ -1,51 +1,47 @@
 """Provision the Kafka topics required by Transorix V2."""
 
-# Read infrastructure configuration from environment variables.
-import os
-
-# Handle Kafka administration errors.
+# Handle Kafka administration errors and broker exceptions.
 from confluent_kafka import KafkaError, KafkaException
 
-# Create and manage Kafka topics programmatically.
+# Provide administrative operations and topic creation definitions.
 from confluent_kafka.admin import AdminClient, NewTopic
 
-# Define the versioned business messaging channels.
-TOPICS = (
-    "transorix.orders.v1",
-    "transorix.inventory.v1",
-    "transorix.order-commands.v1",
-)
+# Load validated Kafka connection settings.
+from app.core.config import KafkaSettings
+
+# Import centralized business topic definitions.
+from app.messaging.topics import KafkaTopic
 
 
 def provision_topics() -> None:
-    """Create the required topics without duplicating existing topics."""
+    """Create required Kafka topics while preserving existing topics."""
 
-    # Establish a connection to the Kafka broker.
+    # Retrieve the configured Kafka broker connection parameters.
+    settings = KafkaSettings()
+
+    # Establish administrative communication with the Kafka cluster.
     admin = AdminClient({
-        "bootstrap.servers": os.getenv(
-            "KAFKA_BOOTSTRAP_SERVERS",
-            "localhost:9092",
-        ),
-        "broker.address.family": "v4",
+        "bootstrap.servers": settings.kafka_bootstrap_servers,
+        "broker.address.family": settings.kafka_broker_address_family,
     })
 
     # Configure partitions and replication for local development.
     topics = [
         NewTopic(
-            topic,
+            topic.value,
             num_partitions=3,
             replication_factor=1,
         )
-        for topic in TOPICS
+        for topic in KafkaTopic
     ]
 
-    # Submit topic creation requests to Kafka.
+    # Submit asynchronous topic creation requests.
     futures = admin.create_topics(
         topics,
         request_timeout=15,
     )
 
-    # Verify the result of every topic creation request.
+    # Verify each creation request and propagate unexpected failures.
     for topic, future in futures.items():
         try:
             future.result()
@@ -58,6 +54,6 @@ def provision_topics() -> None:
                 raise
 
 
-# Execute provisioning only when the script is run directly.
+# Execute provisioning only when invoked directly.
 if __name__ == "__main__":
     provision_topics()
